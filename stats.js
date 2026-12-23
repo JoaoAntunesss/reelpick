@@ -1,6 +1,6 @@
 // Numbers for the profile statistics and the year in review. Pure: no DOM, no network.
 // meta(key) -> { genres: ["Drama", ...], runtime: minutes } | null  (looked up from TMDB and cached by the caller)
-import { watchedAt } from "./seen.js?v=1795619163";
+import { watchedAt } from "./seen.js?v=1797988053";
 
 export const yearOf = (it) => { const t = watchedAt(it); return t ? new Date(t).getFullYear() : null; };
 

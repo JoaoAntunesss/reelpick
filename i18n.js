@@ -20,6 +20,23 @@ const GENRES = {
 
 const T = {
   ...GENRES, Kids: "Infantil",
+  // choose as two
+  "Choose as two": "Escolher a dois",
+  "Finding titles for you both…": "À procura de títulos para os dois…",
+  "Too few titles for these filters. Try fewer genres or platforms.": "Há poucos títulos com estes filtros. Experimenta menos géneros ou plataformas.",
+  "First person": "Primeira pessoa",
+  "Second person": "Segunda pessoa",
+  "Pass the phone. The choices of the first person stay hidden.": "Passa o telemóvel. As escolhas da primeira pessoa ficam escondidas.",
+  "Say yes or no to each title. Then pass the phone to the other person.": "Diz sim ou não a cada título. Depois passa o telemóvel à outra pessoa.",
+  "No title in common this time. Spin another round?": "Desta vez não houve nenhum em comum. Mais uma ronda?",
+  "You both also said yes to:": "Também disseram os dois que sim a:",
+  "See details": "Ver detalhes",
+  "Another round": "Outra ronda",
+  "Tonight you watch": "Hoje veem",
+  "Start": "Começar",
+  "Yes": "Sim",
+  "No": "Não",
+  "Try again": "Tentar outra vez",
   // header & filters
   "ReelPick — spin for something to watch": "ReelPick — roda e descobre o que ver",
   "Can't decide what to watch? Set your filters and pull the lever.": "Não sabes o que ver? Escolhe os filtros e puxa a alavanca.",

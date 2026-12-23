@@ -1,12 +1,12 @@
-import { STYLES, buildParams, commonGenres, easeOutQuart, randInt, buildStrip, shuffle, tasteGenreIds, hashStr, mulberry32, dayKey } from "./query.js?v=1795619163";
-import { DEMO, DEMO_GENRES } from "./demo.js?v=1795619163";
-import { supported, createReel3D } from "./reel3d.js?v=1795619163";
-import { sanitizeItem, keyOf, sanitizeTastes, TASTE_GENRES, starsText } from "./seen.js?v=1795619163";
-import { initSocial } from "./social.js?v=1795619163";
-import { startI18n, tmdbLang, isPT, setLang, tr } from "./i18n.js?v=1795619163";
-import { icon } from "./icons.js?v=1795619163";
-import { FILMS, PLAIN, validPath, cacheKey } from "./themes.js?v=1795619163";
-import { letterboxdFilms, readZipCSVs } from "./letterboxd.js?v=1795619163";
+import { STYLES, buildParams, commonGenres, easeOutQuart, randInt, buildStrip, shuffle, tasteGenreIds, hashStr, mulberry32, dayKey } from "./query.js?v=1797988053";
+import { DEMO, DEMO_GENRES } from "./demo.js?v=1797988053";
+import { supported, createReel3D } from "./reel3d.js?v=1797988053";
+import { sanitizeItem, keyOf, sanitizeTastes, TASTE_GENRES, starsText } from "./seen.js?v=1797988053";
+import { initSocial } from "./social.js?v=1797988053";
+import { startI18n, tmdbLang, isPT, setLang, tr } from "./i18n.js?v=1797988053";
+import { icon } from "./icons.js?v=1797988053";
+import { FILMS, PLAIN, validPath, cacheKey } from "./themes.js?v=1797988053";
+import { letterboxdFilms, readZipCSVs } from "./letterboxd.js?v=1797988053";
 startI18n();
 { const lb = document.getElementById("langBtn"); if (lb) { lb.textContent = isPT ? "English" : "Português"; lb.lang = isPT ? "en" : "pt-PT"; lb.title = isPT ? "Switch to English" : "Mudar para português"; lb.onclick = () => setLang(isPT ? "en" : "pt"); } }
 
@@ -336,6 +336,47 @@ async function spin() {
   } catch (e) { say(e.message || "Something went wrong."); }
   finally { spinning = false; $("spin").disabled = false; }
 }
+
+// ------------------------------------------------------------------ choose as two: each says yes or no on the same phone, what both want wins
+const DUO_N = 8;
+let duo = null;
+async function duoStart() {
+  duo = null; const box = $("duoBody"); box.replaceChildren(el("p", "hint", "Finding titles for you both…")); if (!$("duoDlg").open) $("duoDlg").showModal();
+  let list = [];
+  try {
+    const { pool } = await candidates(), left = pool.filter((x) => !seen.has(x.type + ":" + x.id));
+    while (left.length && list.length < DUO_N) list.push(left.splice(randInt(left.length), 1)[0]);
+  } catch (e) { return duoEnd(e.message || "Something went wrong."); }
+  if (!$("duoDlg").open) return;
+  if (list.length < 3) return duoEnd("Too few titles for these filters. Try fewer genres or platforms.");
+  duo = { list, yes: [new Set(), new Set()], who: 0, i: 0 }; duoReady();
+}
+const duoBtn = (label, cls, fn) => { const b = el("button", cls, label); b.type = "button"; b.onclick = fn; return b; };
+function duoShow(title, nodes) { const h = el("h3", null, title); h.id = "duoH"; h.tabIndex = -1; $("duoBody").replaceChildren(h, ...nodes); h.focus(); }
+function duoRow(...b) { const r = el("div", "row"); r.append(...b); return r; }
+const duoClose = () => $("duoDlg").close();
+function duoEnd(text) { duoShow("Choose as two", [el("p", null, text), duoRow(duoBtn("Try again", "cta", duoStart), duoBtn("Close", "ghost", duoClose))]); }
+function duoReady() {
+  duoShow(duo.who ? "Second person" : "First person", [el("p", null, duo.who ? "Pass the phone. The choices of the first person stay hidden." : "Say yes or no to each title. Then pass the phone to the other person."),
+    duoRow(duoBtn("Start", "cta", duoCard), duoBtn("Close", "ghost", duoClose))]);
+}
+function duoCard() {
+  const it = duo.list[duo.i], c = el("div", "duocard");
+  if (it.poster) { const p = el("img"); p.src = it.poster; p.alt = ""; c.appendChild(p); }
+  const d = el("div"); d.appendChild(el("p", "meta", [it.year, it.type === "tv" ? "Series" : "Movie", it.rating ? "★ " + Number(it.rating).toFixed(1) : ""].filter(Boolean).join(" · "))); d.appendChild(el("p", "ov", it.overview || "")); c.appendChild(d);
+  const vote = (yes) => { if (yes) duo.yes[duo.who].add(duo.i); if (++duo.i < duo.list.length) return duoCard(); if (!duo.who) { duo.who = 1; duo.i = 0; return duoReady(); } duoResult(); };
+  duoShow(it.title, [el("p", "duon", duo.i + 1 + " / " + duo.list.length), c, duoRow(duoBtn("No", "ghost", () => vote(false)), duoBtn("Yes", "cta", () => vote(true)))]);
+  $("duoH").translate = false;
+}
+function duoResult() {
+  const both = duo.list.filter((_, i) => duo.yes[0].has(i) && duo.yes[1].has(i));
+  if (!both.length) return duoEnd("No title in common this time. Spin another round?");
+  const win = both[randInt(both.length)], others = both.filter((x) => x !== win), p = el("p", "duowin", win.title); p.translate = false;
+  const out = [p]; if (others.length) { out.push(el("p", "hint", "You both also said yes to:")); const u = el("ul", "duoalso"); others.forEach((x) => { const li = el("li"), a = el("a", "tlink", x.title); a.href = "#t/" + x.type + "/" + x.id; a.translate = false; a.onclick = duoClose; li.appendChild(a); u.appendChild(li); }); out.push(u); }
+  out.push(duoRow(duoBtn("See details", "cta", async () => { duoClose(); current = win; lastWinner = win; await showResult(win); }), duoBtn("Another round", "ghost", duoStart), duoBtn("Close", "ghost", duoClose)));
+  duoShow("Tonight you watch", out);
+}
+$("duo").onclick = duoStart;
 
 // ------------------------------------------------------------------ result
 async function showResult(it) {
